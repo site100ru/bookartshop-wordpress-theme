@@ -1,4 +1,4 @@
-name: Deploy site100bookartshop
+name: Deploy bookartshop.ru
 
 on:
   push:
@@ -11,15 +11,17 @@ jobs:
       - name: Connect to server
         uses: appleboy/ssh-action@v0.1.10
         with:
-          host: ${{ secrets.REGRU_HOST }}
-          username: ${{ secrets.REGRU_USER }}
-          key: ${{ secrets.REGRU_KEY }}
+          host: ${{ secrets.BOOKARTSHOP_HOST }}
+          username: ${{ secrets.BOOKARTSHOP_USER }}
+          key: ${{ secrets.BOOKARTSHOP_KEY }}
           script: |
-            #cd /var/www/u1538455/data/www/bookartshop.ru/wp-content/themes/site100bookartshop
+            #Переключаемся в нужную папку
+            cd ~/bookartshop.ru/public_html/wp-content/themes/site100bookartshop
+
+            # Клонируем репозиторий в папку (только для первой выгрузки!!!)
             #git clone git@github.com:site100ru/site100bookartshop.git .
-            
-            cd /var/www/u1538455/data/www/bookartshop.ru/wp-content/themes/site100bookartshop
-            # git pull
-            git stash
-            git pull
-            git stash pop
+
+            # Забираем свежую версию из GitHub.
+            # Если кто-то изменил файлы на сервере минуя GitHub, версия на сервере перезаписывается версией из GitHub
+            git fetch origin
+            git reset --hard origin/main

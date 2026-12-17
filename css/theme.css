@@ -104,4 +104,22 @@ a.wp-block-button__link.wp-element-button {
     display: none;
 }
 
-.test{}
+
+#allrecords a.product_type_simple.add_to_cart_button.ajax_add_to_cart {
+	color: #ffffff;
+    background-color: #ff1717;
+    border-radius: 30px;
+    -moz-border-radius: 30px;
+    -webkit-border-radius: 30px;
+
+	height: 45px;
+	font-size: 14px;
+	padding-left: 30px;
+	padding-right: 30px;
+	
+	display: flex;
+	align-items: center;
+    font-family: 'Roboto', Arial, sans-serif;
+    white-space: nowrap;
+    font-weight: 700;
+}

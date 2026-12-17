@@ -23,7 +23,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 ?>
 
-
 	<?php
 		/**
 		 * woocommerce_before_main_content hook.

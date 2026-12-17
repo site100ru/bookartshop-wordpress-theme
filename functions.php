@@ -112,8 +112,71 @@ function update_cart_item_ajax() {
     wp_send_json_success(array(
         'cart_total' => WC()->cart->get_total(),
         'cart_count' => WC()->cart->get_cart_contents_count(),
-        'item_total_html' => $item_total_html
+        'item_total_html' => $item_total_html,
+        'cart_summary' => bookart_cart_summary_text(),
+        'cart_summary_html' => bookart_cart_summary_html()
     ));
+}
+
+// Отправка письма от имени сайта (noreply@bookartshop.ru), $subject уже закодирован в base64
+function bookart_mail($to, $subject, $message) {
+    $from_email = 'noreply@bookartshop.ru';
+    $from_name = '=?utf-8?B?' . base64_encode('Театр и его дневник') . '?=';
+
+    $headers = "From: $from_name <$from_email>\r\n"
+        . "Reply-To: $from_email\r\n"
+        . "MIME-Version: 1.0\r\n"
+        . "Content-Type: text/plain; charset=utf-8\r\n"
+        . "Content-Transfer-Encoding: 8bit";
+
+    return mail($to, $subject, $message, $headers, '-f' . $from_email);
+}
+
+// Состав корзины текстом: название, количество, стоимость (для поля "Состав заказа" и писем)
+function bookart_format_rub($amount) {
+    return number_format((float) $amount, 2, ',', ' ') . ' ₽';
+}
+
+function bookart_cart_summary_text() {
+    if (!WC()->cart || WC()->cart->is_empty()) {
+        return '';
+    }
+
+    $lines = array();
+    foreach (WC()->cart->get_cart() as $cart_item) {
+        $product = $cart_item['data'];
+        $qty = (int) $cart_item['quantity'];
+        $lines[] = $product->get_name() . ' — ' . $qty . ' шт. × ' . bookart_format_rub($product->get_price())
+            . ' = ' . bookart_format_rub($cart_item['line_subtotal']);
+    }
+    $lines[] = 'Итого: ' . bookart_format_rub(WC()->cart->get_cart_contents_total());
+
+    return implode("\n", $lines);
+}
+
+// То же в виде HTML-списка для показа в форме
+function bookart_cart_summary_html() {
+    if (!WC()->cart || WC()->cart->is_empty()) {
+        return '';
+    }
+
+    $nb = function ($amount) {
+        return str_replace(' ', '&nbsp;', esc_html(bookart_format_rub($amount)));
+    };
+
+    $html = '';
+    foreach (WC()->cart->get_cart() as $cart_item) {
+        $product = $cart_item['data'];
+        $qty = (int) $cart_item['quantity'];
+        $html .= '<div class="order-summary__row">'
+            . '<div class="order-summary__name">' . esc_html($product->get_name()) . '</div>'
+            . '<div class="order-summary__calc">' . $qty . '&nbsp;×&nbsp;' . $nb($product->get_price())
+            . ' = <b>' . $nb($cart_item['line_subtotal']) . '</b></div>'
+            . '</div>';
+    }
+    $html .= '<div class="order-summary__total">Итого: ' . $nb(WC()->cart->get_cart_contents_total()) . '</div>';
+
+    return $html;
 }
 
 add_action('wp_ajax_quick_checkout', 'quick_checkout_ajax');
@@ -130,6 +193,7 @@ function quick_checkout_ajax() {
         'first_name' => sanitize_text_field($_POST['billing_first_name']),
         'email' => sanitize_email($_POST['billing_email']),
         'phone' => sanitize_text_field($_POST['billing_phone']),
+        'address_1' => sanitize_textarea_field($_POST['billing_address'] ?? ''),
     ), 'billing');
     
     $order->set_payment_method('robokassa');
@@ -196,12 +260,13 @@ function send_admin_email_on_payment($order_id) {
     $message = "Получен новый оплаченный заказ!\n\n";
     $message .= "Номер заказа: #" . $order->get_order_number() . "\n";
     $message .= "Дата: " . $order->get_date_created()->format('d.m.Y H:i') . "\n";
-    $message .= "Сумма: " . strip_tags($order->get_formatted_order_total()) . "\n\n";
+    $message .= "Сумма: " . bookart_format_rub($order->get_total()) . "\n\n";
     
     $message .= "КЛИЕНТ:\n";
-    $message .= "Имя: " . $order->get_billing_first_name() . "\n";
+    $message .= "ФИО: " . $order->get_billing_first_name() . "\n";
     $message .= "Email: " . $order->get_billing_email() . "\n";
-    $message .= "Телефон: " . $order->get_billing_phone() . "\n\n";
+    $message .= "Телефон: " . $order->get_billing_phone() . "\n";
+    $message .= "Почтовый адрес: " . $order->get_billing_address_1() . "\n\n";
     
     $message .= "ТОВАРЫ:\n";
     foreach ($order->get_items() as $item) {
@@ -213,7 +278,7 @@ function send_admin_email_on_payment($order_id) {
     $message .= "Ссылка на заказ: " . admin_url('post.php?post=' . $order_id . '&action=edit') . "\n";
     
     foreach ($admin_emails as $email) {
-        mail($email, $subject, $message);
+        bookart_mail($email, $subject, $message);
     }
     
     $order->update_meta_data('_admin_email_sent', 'yes');
@@ -258,10 +323,10 @@ function send_admin_email_on_payment($order_id) {
         $subject = '=?utf-8?B?' . base64_encode('Новый заказ на доставку') . '?=';
         
         $message = "НОВЫЙ ЗАКАЗ НА ДОСТАВКУ\n\n";
-        $message .= "Имя: $name\n";
+        $message .= "ФИО: $name\n";
         $message .= "Email: $email\n";
         $message .= "Телефон: $phone\n";
-        $message .= "Адрес доставки: $address\n\n";
+        $message .= "Почтовый адрес: $address\n\n";
         
         $message .= "ТОВАРЫ:\n";
         foreach (WC()->cart->get_cart() as $cart_item) {
@@ -275,8 +340,8 @@ function send_admin_email_on_payment($order_id) {
         $total = WC()->cart->get_cart_contents_total();
         $message .= "\nИТОГО: " . number_format($total, 2, ',', ' ') . " ₽\n";
         
-        mail('book_ted@mail.ru', $subject, $message);
-        mail('vasilyev-r@mail.ru', $subject, $message);
+        bookart_mail('book_ted@mail.ru', $subject, $message);
+        bookart_mail('vasilyev-r@mail.ru', $subject, $message);
         
         WC()->cart->empty_cart();
         

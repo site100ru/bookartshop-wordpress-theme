@@ -67,12 +67,29 @@
                             </div>
                         </div>
 
+                        <?php
+                            $order_summary = bookart_cart_summary_text();
+                            ob_start();
+                        ?>
+                                    <div style="margin-bottom: 15px;">
+                                        <div class="t-input-title t-descr t-descr_md">Почтовый адрес</div>
+                                        <textarea class="t-input js-tilda-rule" name="billing_address" required rows="3"
+                                            placeholder="Укажите точный почтовый адрес, в т.ч. индекс"
+                                            style="color:#000000; border:1px solid #000000; height:auto; padding:10px;"></textarea>
+                                    </div>
+                                    <div style="margin-bottom: 15px;">
+                                        <div class="t-input-title t-descr t-descr_md">Состав заказа</div>
+                                        <div class="order-summary js-order-summary-view"><?php echo bookart_cart_summary_html(); ?></div>
+                                        <input type="hidden" class="js-order-summary" name="order_summary" value="<?php echo esc_attr($order_summary); ?>">
+                                    </div>
+                        <?php $order_extra_fields = ob_get_clean(); ?>
+
                         <div class="t706__orderform">
                             <?php if (cart_has_delivery_products()) : ?>
                                 <!-- Форма для delivery -->
                                 <form id="delivery-checkout-form" style="margin: 20px 0;">
                                     <div style="margin-bottom: 15px;">
-                                        <div class="t-input-title t-descr t-descr_md">Ваше имя</div>
+                                        <div class="t-input-title t-descr t-descr_md">Ваши ФИО</div>
                                         <input class="t-input js-tilda-rule" type="text" name="billing_first_name" required
                                             style="color:#000000; border:1px solid #000000;">
                                     </div>
@@ -86,11 +103,7 @@
                                         <input class="t-input js-tilda-rule" type="tel" name="billing_phone" required
                                             style="color:#000000; border:1px solid #000000;">
                                     </div>
-                                    <div style="margin-bottom: 15px;">
-                                        <div class="t-input-title t-descr t-descr_md">Адрес доставки</div>
-                                        <textarea class="t-input js-tilda-rule" name="billing_address" required rows="3"
-                                            style="color:#000000; border:1px solid #000000; height:auto; padding:10px;"></textarea>
-                                    </div>
+                                    <?php echo $order_extra_fields; ?>
                                     <div class="t-form__submit">
                                         <button type="submit" class="t-submit" style="color:#ffffff;background-color:#000000; border:none; width:100%; cursor:pointer; padding:15px;">
                                             Отправить заявку
@@ -101,7 +114,7 @@
                                 <!-- Обычная форма для Робокассы -->
                                 <form id="quick-checkout-form" style="margin: 20px 0;">
                                     <div style="margin-bottom: 15px;">
-                                        <div class="t-input-title t-descr t-descr_md">Ваше имя</div>
+                                        <div class="t-input-title t-descr t-descr_md">Ваши ФИО</div>
                                         <input class="t-input js-tilda-rule" type="text" name="billing_first_name" required
                                             style="color:#000000; border:1px solid #000000;">
                                     </div>
@@ -115,6 +128,7 @@
                                         <input class="t-input js-tilda-rule" type="tel" name="billing_phone" required
                                             style="color:#000000; border:1px solid #000000;">
                                     </div>
+                                    <?php echo $order_extra_fields; ?>
                                     <div class="t-form__submit">
                                         <button type="submit" class="t-submit" style="color:#ffffff;background-color:#000000; border:none; width:100%; cursor:pointer; padding:15px;">
                                             Оформить заказ
@@ -134,6 +148,42 @@
 
                 .t706 .t-input {
                     height: 56px;
+                }
+
+                .t706 .order-summary {
+                    border: 1px solid #000000;
+                    background: #f5f5f5;
+                    padding: 12px 15px;
+                    font-family: 'Roboto', Arial, sans-serif;
+                    font-size: 15px;
+                    line-height: 1.4;
+                    color: #000000;
+                }
+
+                .t706 .order-summary__row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 15px;
+                    padding: 6px 0;
+                    border-bottom: 1px solid #dddddd;
+                }
+
+                .t706 .order-summary__calc {
+                    white-space: nowrap;
+                }
+
+                .t706 .order-summary__total {
+                    padding-top: 10px;
+                    text-align: right;
+                    font-weight: 700;
+                }
+
+                @media (max-width: 480px) {
+                    .t706 .order-summary__row {
+                        flex-direction: column;
+                        gap: 2px;
+                    }
                 }
             </style>
 
@@ -235,7 +285,10 @@
                                 $('.t706__carticon-text').html('= ' + response.data.cart_total);
                                 $('.t706__cartwin-prodamount').html(response.data.cart_total);
                                 $('.t706__carticon-counter').text(response.data.cart_count);
-                                
+                                // Обновляем поле "Состав заказа" в формах
+                                $('.js-order-summary').val(response.data.cart_summary || '');
+                                $('.js-order-summary-view').html(response.data.cart_summary_html || '');
+
                                 if (response.data.cart_count === 0) {
                                     $('.t706__carticon').removeClass('t706__carticon_showed').fadeOut();
                                     $('.t706__cartwin-products').html('<p>Корзина пуста</p>');
