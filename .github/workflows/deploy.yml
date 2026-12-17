@@ -19,9 +19,9 @@ jobs:
             cd ~/bookartshop.ru/public_html/wp-content/themes/site100bookartshop
 
             # Клонируем репозиторий в папку (только для первой выгрузки!!!)
-            #git clone git@github.com:site100ru/site100bookartshop.git .
+            #git clone https://github.com/site100ru/bookartshop-wordpress-theme.git .
 
-            # Забираем свежую версию из GitHub.
-            # Если кто-то изменил файлы на сервере минуя GitHub, версия на сервере перезаписывается версией из GitHub
-            git fetch origin
+            git remote set-url origin https://github.com/site100ru/bookartshop-wordpress-theme.git
+
+            git fetch origin main 
             git reset --hard origin/main
