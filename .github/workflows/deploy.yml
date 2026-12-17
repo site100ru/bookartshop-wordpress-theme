@@ -11,9 +11,9 @@ jobs:
       - name: Connect to server
         uses: appleboy/ssh-action@v0.1.10
         with:
-          host: ${{ secrets.BOOKARTSHOP_HOST }}
-          username: ${{ secrets.BOOKARTSHOP_USER }}
-          key: ${{ secrets.BOOKARTSHOP_KEY }}
+          host: ${{ secrets.MOZAIKA_HOST }}
+          username: ${{ secrets.MOZAIKA_USER }}
+          key: ${{ secrets.MOZAIKA_KEY }}
           script: |
             #Переключаемся в нужную папку
             cd ~/bookartshop.ru/public_html/wp-content/themes/site100bookartshop
